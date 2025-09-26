@@ -1,58 +1,79 @@
 <?php
 require_once 'models/UserModel.php';
-$userModel = new UserModel();
 
-$user = NULL; //Add new user
-$id = NULL;
-
-if (!empty($_GET['id'])) {
-    $id = $_GET['id'];
-    $user = $userModel->findUserById($id);//Update existing user
+// -----------------------------
+// Hàm escape output chống XSS
+// -----------------------------
+function e($data) {
+    return htmlspecialchars($data ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+session_start();
 
-if (!empty($_POST['submit'])) {
-
-    if (!empty($id)) {
-        $userModel->updateUser($_POST);
+// -----------------------------
+// Validate & sanitize GET id
+// -----------------------------
+$id = null;
+if (!empty($_GET['id'])) {
+    if (ctype_digit($_GET['id'])) {
+        $id = (int) $_GET['id'];
     } else {
-        $userModel->insertUser($_POST);
+        die("Invalid ID format");
     }
-    header('location: list_users.php');
+} else {
+    die("Missing user ID");
+}
+
+// -----------------------------
+// Lấy user từ DB
+// -----------------------------
+$userModel = new UserModel();
+$user = $userModel->findUserById($id);
+
+// Nếu không tìm thấy user
+if (empty($user)) {
+    $user = null;
 }
 
 ?>
 <!DOCTYPE html>
 <html>
 <head>
-    <title>User form</title>
-    <?php include 'views/meta.php' ?>
+    <meta charset="UTF-8">
+    <title>User Details</title>
+    <?php include 'views/meta.php'; ?>
 </head>
 <body>
-<?php include 'views/header.php'?>
-<div class="container">
+<?php include 'views/header.php'; ?>
 
-    <?php if ($user || empty($id)) { ?>
+<div class="container">
+    <?php if ($user) { ?>
         <div class="alert alert-warning" role="alert">
             User profile
         </div>
+
         <form method="POST">
-            <input type="hidden" name="id" value="<?php echo $id ?>">
+            <!-- Hidden field để giữ ID, đã escape -->
+            <input type="hidden" name="id" value="<?php echo e($id); ?>">
+
             <div class="form-group">
                 <label for="name">Name</label>
-                <span><?php if (!empty($user[0]['name'])) echo $user[0]['name'] ?></span>
+                <span><?php echo e($user[0]['name'] ?? ''); ?></span>
             </div>
+
             <div class="form-group">
-                <label for="password">Fullname</label>
-                <span><?php if (!empty($user[0]['name'])) echo $user[0]['fullname'] ?></span>
+                <label for="fullname">Fullname</label>
+                <span><?php echo e($user[0]['fullname'] ?? ''); ?></span>
             </div>
+
             <div class="form-group">
-                <label for="password">Email</label>
-                <span><?php if (!empty($user[0]['name'])) echo $user[0]['email'] ?></span>
+                <label for="email">Email</label>
+                <span><?php echo e($user[0]['email'] ?? ''); ?></span>
             </div>
         </form>
+
     <?php } else { ?>
-        <div class="alert alert-success" role="alert">
+        <div class="alert alert-danger" role="alert">
             User not found!
         </div>
     <?php } ?>
